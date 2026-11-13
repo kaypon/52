@@ -11,16 +11,16 @@ afterEach(() => {
 
 describe("ShuffleExperience", () => {
   it("renders the nav bar and shuffle layout", () => {
-    render(<ShuffleExperience submitDeck={vi.fn()} />);
+    render(<ShuffleExperience submitDeck={vi.fn()} initialChapter={3} />);
 
     expect(screen.getByText("52!")).toBeInTheDocument();
     expect(screen.getByTestId("shuffle-layout")).toBeInTheDocument();
-    expect(screen.getByText(/full 52-card order/i)).toBeInTheDocument();
+    expect(screen.getByTestId("order-list").children).toHaveLength(52);
     expect(screen.getByText(/latest move: waiting for the first cut/i)).toBeInTheDocument();
   });
 
   it("keeps lock-in disabled until enough actions are completed", () => {
-    render(<ShuffleExperience submitDeck={vi.fn()} />);
+    render(<ShuffleExperience submitDeck={vi.fn()} initialChapter={3} />);
 
     const lockButton = screen.getByRole("button", { name: /lock in this deck/i });
     expect(lockButton).toBeDisabled();
@@ -31,7 +31,7 @@ describe("ShuffleExperience", () => {
   });
 
   it("triggers shuffle actions from the a/s/d/f hotkeys, except while typing", () => {
-    render(<ShuffleExperience submitDeck={vi.fn()} />);
+    render(<ShuffleExperience submitDeck={vi.fn()} initialChapter={3} />);
 
     fireEvent.keyDown(window, { key: "s" });
     expect(screen.getByText(/latest move: riffle/i)).toBeInTheDocument();
@@ -67,7 +67,7 @@ describe("ShuffleExperience", () => {
       },
     ]);
 
-    render(<ShuffleExperience submitDeck={submitDeck} fetchDecks={fetchDecks} />);
+    render(<ShuffleExperience submitDeck={submitDeck} fetchDecks={fetchDecks} initialChapter={3} />);
 
     fireEvent.change(screen.getByPlaceholderText("entropy-cowboy"), {
       target: { value: "kevin" },
@@ -92,7 +92,8 @@ describe("ShuffleExperience", () => {
     expect(submitDeck).toHaveBeenCalledTimes(1);
     expect(submitDeck.mock.calls[0]?.[0].nickname).toBe("kevin");
     expect(submitDeck.mock.calls[0]?.[0].deck).toHaveLength(52);
-    expect(screen.getByText(/likely never existed before in human history/i)).toBeInTheDocument();
+    expect(screen.getByText(/not mixed enough to call it new to the world/i)).toBeInTheDocument();
+    expect(screen.getByText(/only 0 of 7 riffles and no randomize/i)).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /view records/i }));

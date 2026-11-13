@@ -39,25 +39,37 @@ export function splitDeck(deck: DeckOrder, cutIndex = randomInt(20, 32)): { deck
   return { deck: nextDeck, meta: { cutIndex } };
 }
 
+/**
+ * A riffle the way the maths models it (Gilbert, Shannon and Reeds): cut
+ * about in half, then let cards fall one at a time, each from a packet with
+ * odds in proportion to how many cards it still holds. This is the shuffle
+ * the "seven riffles mix a deck" result is about.
+ */
 export function riffleShuffle(deck: DeckOrder): { deck: DeckOrder; meta: ShuffleAction["meta"] } {
-  const cutIndex = randomInt(22, 30);
+  // A fair coin per card puts the cut near the middle; keep both packets non-empty.
+  let cutIndex = 0;
+  for (let index = 0; index < deck.length; index += 1) {
+    if (Math.random() < 0.5) {
+      cutIndex += 1;
+    }
+  }
+  cutIndex = Math.max(1, Math.min(deck.length - 1, cutIndex));
+
   const left = deck.slice(0, cutIndex);
   const right = deck.slice(cutIndex);
   const shuffled: CardId[] = [];
-  let dropsFromLeft = 0;
-  let dropsFromRight = 0;
+  let nextLeft = 0;
+  let nextRight = 0;
 
-  while (left.length > 0 || right.length > 0) {
-    const chooseLeft = right.length === 0 || (left.length > 0 && Math.random() > 0.45);
-    const chunkSize = randomInt(1, 3);
-    const source = chooseLeft ? left : right;
-    const removed = source.splice(0, chunkSize);
-    shuffled.push(...removed);
-
-    if (chooseLeft) {
-      dropsFromLeft += removed.length;
+  while (nextLeft < left.length || nextRight < right.length) {
+    const leftRemaining = left.length - nextLeft;
+    const rightRemaining = right.length - nextRight;
+    if (Math.random() * (leftRemaining + rightRemaining) < leftRemaining) {
+      shuffled.push(left[nextLeft]);
+      nextLeft += 1;
     } else {
-      dropsFromRight += removed.length;
+      shuffled.push(right[nextRight]);
+      nextRight += 1;
     }
   }
 
@@ -65,8 +77,8 @@ export function riffleShuffle(deck: DeckOrder): { deck: DeckOrder; meta: Shuffle
     deck: shuffled as DeckOrder,
     meta: {
       cutIndex,
-      dropsFromLeft,
-      dropsFromRight,
+      dropsFromLeft: left.length,
+      dropsFromRight: right.length,
     },
   };
 }

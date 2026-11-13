@@ -1,28 +1,22 @@
 import type { Metadata } from "next";
-import { Press_Start_2P, VT323 } from "next/font/google";
+import { Archivo_Black } from "next/font/google";
 
 import "./globals.css";
 
-const pressStart = Press_Start_2P({
+const archivoBlack = Archivo_Black({
   weight: "400",
   subsets: ["latin"],
-  variable: "--font-pixel",
-});
-
-const vt323 = VT323({
-  weight: "400",
-  subsets: ["latin"],
-  variable: "--font-terminal",
+  variable: "--font-display",
 });
 
 export const metadata: Metadata = {
   title: "52!",
-  description: "Manually shuffle a deck and find out whether this exact order has already appeared.",
+  description: "Shuffle a deck and find out whether this exact order has ever been seen before.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${pressStart.variable} ${vt323.variable}`}>
+    <html lang="en" className={archivoBlack.variable}>
       <body>{children}</body>
     </html>
   );

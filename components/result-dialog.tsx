@@ -1,30 +1,48 @@
 "use client";
 
 import { formatTimestamp } from "@/lib/format";
+import { RIFFLES_TO_MIX, type MixVerdict } from "@/lib/mix";
 import type { DeckSubmissionResult } from "@/lib/types";
 
 type ResultDialogProps = {
   result: DeckSubmissionResult;
+  /** How well the deck was shuffled; decides what a "new" result may claim. */
+  verdict: MixVerdict;
   onClose: () => void;
   onViewRecords: () => void;
 };
 
-export function ResultDialog({ result, onClose, onViewRecords }: ResultDialogProps) {
+function headline(isNew: boolean, wellMixed: boolean): string {
+  if (!isNew) {
+    return "This exact order has already appeared here.";
+  }
+  return wellMixed
+    ? "This exact order has almost certainly never existed before."
+    : "New here, but not mixed enough to call it new to the world.";
+}
+
+export function ResultDialog({ result, verdict, onClose, onViewRecords }: ResultDialogProps) {
+  const tone = !result.isNew ? "result-repeat" : verdict.wellMixed ? "result-new" : "result-unmixed";
+
   return (
     <div className="result-overlay" role="dialog" aria-modal="true" aria-label="Shuffle result">
-      <section className={`result-panel ${result.isNew ? "result-new" : "result-repeat"}`}>
+      <section className={`result-panel ${tone}`}>
         <button className="secondary-button result-close" onClick={onClose} type="button">
           Close
         </button>
         <p className="eyebrow">Result</p>
-        <h2>
-          {result.isNew
-            ? "This exact order has likely never existed before in human history."
-            : "This exact order has already appeared on this platform."}
-        </h2>
+        <h2>{headline(result.isNew, verdict.wellMixed)}</h2>
+        {result.isNew && !verdict.wellMixed ? (
+          <p className="result-reason">
+            <strong>
+              Only {verdict.riffles} of {RIFFLES_TO_MIX} riffles and no Randomize.
+            </strong>{" "}
+            A lightly shuffled deck stays close to factory order, and orders like that turn up all the time.
+          </p>
+        ) : null}
         <div className="result-grid">
           <div>
-            <span>Platform truth</span>
+            <span>On this site</span>
             <strong>{result.isNew ? "First time seen here" : "Seen before here"}</strong>
           </div>
           <div>
@@ -52,8 +70,8 @@ export function ResultDialog({ result, onClose, onViewRecords }: ResultDialogPro
           </button>
         </div>
         <p className="result-note">
-          Platform certainty comes from the stored hash lookup. The human-history claim is probabilistic,
-          and that tension is the whole point.
+          The site knows for certain whether it has seen this order. The claim about all of history is a matter of
+          odds: with 8 × 10⁶⁷ possible orders, a well mixed deck repeating is effectively impossible.
         </p>
       </section>
     </div>
