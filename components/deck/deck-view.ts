@@ -55,8 +55,6 @@ const CORNER = 0.075;
 const OUTLINE = 0.04;
 const FOV = 32;
 const CAMERA_TILT = 0.32;
-const MAX_PITCH = (70 * Math.PI) / 180;
-const DRAG_SPEED = 0.008;
 const DEAL_MS = 320;
 const FONT_FALLBACK = '"Arial Black", Impact, sans-serif';
 
@@ -116,7 +114,6 @@ export class DeckView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-  /** Everything that turns when the visitor drags to look around. */
   private deck = new THREE.Group();
   private cards = new Map<CardId, Card>();
   private atlas: CardAtlas;
@@ -133,11 +130,6 @@ export class DeckView {
   private cardW = 1;
   private spread = new Map<CardId, CardPose>();
   private plan: RunningPlan | null = null;
-
-  private yaw = 0;
-  private pitch = 0;
-  private drag: { id: number; x: number; y: number } | null = null;
-  private orbitReset: { yaw: number; pitch: number; start: number } | null = null;
 
   private running = false;
   private lastFrame = 0;
@@ -217,12 +209,6 @@ export class DeckView {
     }
 
     this.confetti = new Confetti(this.scene, TOON_COLORS, this.ramp, 0);
-
-    canvas.addEventListener("pointerdown", this.onPointerDown);
-    canvas.addEventListener("pointermove", this.onPointerMove);
-    canvas.addEventListener("pointerup", this.onPointerUp);
-    canvas.addEventListener("pointercancel", this.onPointerUp);
-    canvas.addEventListener("dblclick", this.onDoubleClick);
 
     this.resize();
   }
@@ -316,11 +302,6 @@ export class DeckView {
   dispose(): void {
     this.disposed = true;
     this.renderer.setAnimationLoop(null);
-    this.canvas.removeEventListener("pointerdown", this.onPointerDown);
-    this.canvas.removeEventListener("pointermove", this.onPointerMove);
-    this.canvas.removeEventListener("pointerup", this.onPointerUp);
-    this.canvas.removeEventListener("pointercancel", this.onPointerUp);
-    this.canvas.removeEventListener("dblclick", this.onDoubleClick);
     for (const card of this.cards.values()) card.geometry.dispose();
     this.baseGeometry.dispose();
     this.materials.forEach((material) => material.dispose());
@@ -383,7 +364,7 @@ export class DeckView {
     const now = performance.now();
     const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
-    let active = this.drag !== null;
+    let active = false;
 
     if (this.plan) {
       while (this.plan.next < this.plan.stages.length && now >= this.plan.starts[this.plan.next]) {
@@ -420,19 +401,6 @@ export class DeckView {
       mesh.scale.set(size, size, pose.scale);
     }
 
-    if (this.orbitReset) {
-      const progress = THREE.MathUtils.clamp((now - this.orbitReset.start) / 450, 0, 1);
-      const eased = this.reducedMotion ? 1 : easeInOutCubic(progress);
-      this.yaw = mix(this.orbitReset.yaw, 0, eased);
-      this.pitch = mix(this.orbitReset.pitch, 0, eased);
-      if (progress >= 1) {
-        this.orbitReset = null;
-      } else {
-        active = true;
-      }
-    }
-    this.deck.rotation.set(this.pitch, this.yaw, 0);
-
     this.confetti.update(dt);
     active = active || this.confetti.active;
 
@@ -443,33 +411,5 @@ export class DeckView {
       this.running = false;
       this.renderer.setAnimationLoop(null);
     }
-  };
-
-  private onPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0) return;
-    this.drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    this.orbitReset = null;
-    this.canvas.setPointerCapture(event.pointerId);
-    this.invalidate();
-  };
-
-  private onPointerMove = (event: PointerEvent): void => {
-    if (!this.drag || event.pointerId !== this.drag.id) return;
-    this.yaw += (event.clientX - this.drag.x) * DRAG_SPEED;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + (event.clientY - this.drag.y) * DRAG_SPEED, -MAX_PITCH, MAX_PITCH);
-    this.drag.x = event.clientX;
-    this.drag.y = event.clientY;
-  };
-
-  private onPointerUp = (event: PointerEvent): void => {
-    if (!this.drag || event.pointerId !== this.drag.id) return;
-    this.drag = null;
-  };
-
-  private onDoubleClick = (): void => {
-    // Unwind the short way round.
-    const yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw));
-    this.orbitReset = { yaw, pitch: this.pitch, start: performance.now() };
-    this.invalidate();
   };
 }

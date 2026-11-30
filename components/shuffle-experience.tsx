@@ -133,9 +133,6 @@ export function ShuffleExperience({ submitDeck = defaultSubmitDeck, fetchDecks, 
                   order={shownDeck}
                 />
               ) : null}
-              {chapter !== null && !noWebgl ? (
-                <p className="stage-hint">Drag to look around. Double-click to reset.</p>
-              ) : null}
               <OrderList deck={shownDeck} visible={noWebgl} />
             </div>
             <aside className="side-panel">

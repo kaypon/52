@@ -228,23 +228,6 @@ input {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: grab;
-  /* Sideways drags turn the deck; up and down still scrolls the page on a phone. */
-  touch-action: pan-y;
-}
-
-.deck-canvas:active {
-  cursor: grabbing;
-}
-
-.stage-hint {
-  position: absolute;
-  top: 10px;
-  left: 14px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--muted);
-  pointer-events: none;
 }
 
 .order-list:not(.sr-only) {
